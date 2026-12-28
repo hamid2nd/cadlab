@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CADLab · Tools for the modern engineer</title>
+<meta name="description" content="CADLab Prototype V1: a CAD and engineering app with Rocket, an AI design agent built in. Free download for macOS and Windows.">
+<link rel="icon" href="assets/cadlab-icon.png">
+<meta property="og:title" content="CADLab Prototype V1">
+<meta property="og:description" content="CAD with an AI design agent built in. Free download for macOS and Windows.">
+<meta property="og:image" content="assets/poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  /* CADLab theme: clean, futuristic, glowy, void. See theme/ for reference images. */
+  :root{
+    --bg:#000; --panel:rgba(255,255,255,.02); --line:rgba(255,255,255,.16); --line-soft:rgba(255,255,255,.08);
+    --text:#F2F2F0; --muted:rgba(242,242,240,.62); --dim:rgba(242,242,240,.42);
+    --glow:0 0 18px rgba(255,255,255,.45),0 0 42px rgba(255,255,255,.18);
+    --glow-soft:0 0 12px rgba(255,255,255,.28);
+    --box-glow:0 0 24px rgba(255,255,255,.10),inset 0 0 18px rgba(255,255,255,.03);
+    --red:#FF6B6B;
+    --sans:"Jost","Avenir Next","Futura",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font:300 17px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--text);text-decoration:none;transition:.2s} a:hover{text-shadow:var(--glow-soft)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+  .label{font:400 13px/1 var(--sans);letter-spacing:.42em;text-transform:uppercase;color:var(--text);text-shadow:var(--glow-soft)}
+  .label.center{text-align:center}
+  h1,h2,h3{font-weight:400}
+  h2{font-size:clamp(26px,3.4vw,36px);font-weight:300;letter-spacing:.01em;margin:18px 0 14px}
+  p.lead{color:var(--muted);max-width:640px;font-weight:300}
+  .rule{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);border:0}
+  section{padding:110px 0;position:relative}
+  section+section::before{content:"";position:absolute;top:0;left:50%;width:min(720px,80%);height:1px;transform:translateX(-50%);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+  .head{text-align:center} .head p.lead{margin:0 auto}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);background:rgba(0,0,0,.7);border-bottom:1px solid var(--line-soft)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{font:400 24px var(--sans);letter-spacing:.01em;text-shadow:var(--glow)}
+  nav .links{display:flex;gap:30px;font:400 12px var(--sans);letter-spacing:.32em;text-transform:uppercase}
+  nav .links a{color:var(--muted)} nav .links a:hover{color:var(--text)}
+
+  /* hero */
+  .hero{padding:120px 0 90px;text-align:center}
+  .wordmark{font:400 clamp(72px,13vw,150px)/1 var(--sans);letter-spacing:-.01em;text-shadow:0 0 22px rgba(255,255,255,.55),0 0 60px rgba(255,255,255,.22)}
+  .hero .rule{width:min(560px,70%);margin:34px auto 26px}
+  .tagline{font:400 clamp(13px,1.6vw,18px) var(--sans);letter-spacing:.42em;text-transform:uppercase;text-shadow:var(--glow-soft)}
+  .hero p.lead{margin:28px auto 40px;font-size:18px}
+  .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:4px;font:400 13px var(--sans);letter-spacing:.26em;text-transform:uppercase;
+    border:1px solid var(--line);background:transparent;color:var(--text);transition:.25s}
+  .btn:hover{border-color:rgba(255,255,255,.7);box-shadow:0 0 22px rgba(255,255,255,.25),inset 0 0 14px rgba(255,255,255,.08);text-shadow:var(--glow-soft)}
+  .btn.primary{border-color:rgba(255,255,255,.75);box-shadow:0 0 18px rgba(255,255,255,.18),inset 0 0 12px rgba(255,255,255,.05);text-shadow:var(--glow-soft)}
+  .btn.primary:hover{background:#fff;color:#000;text-shadow:none;box-shadow:0 0 34px rgba(255,255,255,.5)}
+  .btn svg{width:16px;height:16px;fill:currentColor}
+  .small{font:400 11.5px var(--mono);letter-spacing:.12em;color:var(--dim);margin-top:18px;text-transform:uppercase}
+
+  /* video, framed like the concept video HUD */
+  .video{position:relative;margin:80px auto 0;max-width:980px;aspect-ratio:16/9;background:#000;
+    border:1px solid var(--line-soft);box-shadow:0 0 60px rgba(255,255,255,.06)}
+  .video video,.video iframe{width:100%;height:100%;display:block;border:0;object-fit:cover}
+  .video .c{position:absolute;width:26px;height:26px;border-color:rgba(255,255,255,.55);border-style:solid;pointer-events:none}
+  .c.tl{top:-10px;left:-10px;border-width:1px 0 0 1px} .c.tr{top:-10px;right:-10px;border-width:1px 1px 0 0}
+  .c.bl{bottom:-10px;left:-10px;border-width:0 0 1px 1px} .c.br{bottom:-10px;right:-10px;border-width:0 1px 1px 0}
+  .sound{position:absolute;right:16px;bottom:16px;padding:8px 14px;border-radius:3px;border:1px solid var(--line);
+    background:rgba(0,0,0,.6);color:var(--text);font:400 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .sound:hover{border-color:#fff;box-shadow:var(--glow-soft)}
+  .hud{display:flex;justify-content:space-between;max-width:980px;margin:16px auto 0;font:400 11px var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+
+  /* features: one-pager columns */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:46px}
+  .col{border-top:1px solid var(--line);padding:26px 22px 24px}
+  .col h3{font:400 14px var(--sans);letter-spacing:.34em;text-transform:uppercase;margin-bottom:12px;text-shadow:var(--glow-soft)}
+  .col p{color:var(--muted)}
+
+  /* boxes */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:50px}
+  .card{border:1px solid var(--line);border-radius:4px;padding:32px;background:var(--panel);box-shadow:var(--box-glow)}
+  .dl .os{display:flex;align-items:center;gap:14px;margin-bottom:8px} .dl .os svg{width:26px;height:26px;fill:var(--text);filter:drop-shadow(0 0 6px rgba(255,255,255,.5))}
+  .dl .os h3{font-size:26px;font-weight:400;text-shadow:var(--glow-soft)}
+  .dl .req{font:400 11.5px var(--mono);letter-spacing:.1em;color:var(--dim);margin-bottom:24px;text-transform:uppercase}
+  .dl ol{margin:26px 0 0 20px;color:var(--muted);font-size:15.5px} .dl li{margin:8px 0;padding-left:4px}
+  .dl li::marker{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .dl li b{color:var(--text);font-weight:400}
+  .note{margin-top:24px;padding:18px 22px;border:1px solid var(--line-soft);border-radius:4px;font-size:15px;color:var(--muted)}
+  .note b{color:var(--text);font-weight:400}
+
+  /* feedback */
+  form{margin:46px auto 0;display:grid;gap:18px;max-width:700px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  label{display:block;font:400 11px var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  input,select,textarea{width:100%;padding:13px 14px;border-radius:3px;border:1px solid var(--line);background:#000;
+    color:var(--text);font:300 16px var(--sans)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#bbb 50%),linear-gradient(135deg,#bbb 50%,transparent 50%);
+    background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(255,255,255,.8);box-shadow:0 0 16px rgba(255,255,255,.18)}
+  textarea{min-height:150px;resize:vertical}
+  .rating{display:flex;gap:10px} .rating label{margin:0;letter-spacing:0}
+  .rating input{display:none}
+  .rating span{display:inline-block;width:46px;height:42px;text-align:center;border-radius:3px;border:1px solid var(--line);
+    font:400 15px/42px var(--mono);color:var(--muted);cursor:pointer;transition:.2s}
+  .rating input:checked+span{border-color:#fff;color:#fff;box-shadow:0 0 16px rgba(255,255,255,.35);text-shadow:var(--glow-soft)}
+  #status{font:400 12px var(--mono);letter-spacing:.08em;min-height:20px}
+  #status.ok{color:#fff;text-shadow:var(--glow-soft)} #status.err{color:var(--red)}
+  button.btn{cursor:pointer;justify-self:start}
+
+  /* team */
+  .person h3{font-size:26px;font-weight:400;margin-bottom:6px}
+  .person .role{font:400 12px var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  .li{display:inline-flex;align-items:center;gap:8px;font:400 12px var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+  .li:hover{color:var(--text)} .li svg{width:14px;height:14px;fill:currentColor}
+  .center-btn{text-align:center;margin-top:40px}
+
+  footer{padding:50px 0 70px;text-align:center;font:400 12px var(--sans);letter-spacing:.12em;color:var(--dim)}
+  footer .rule{max-width:1024px;margin:0 auto 34px}
+  footer p{margin:6px 0} footer a{color:var(--muted)}
+
+  @media (max-width:760px){
+    .cols,.grid2,.row{grid-template-columns:1fr}
+    nav .links{display:none}
+    section{padding:80px 0} .hero{padding:80px 0 60px}
+    .tagline{letter-spacing:.28em}
+  }
+  /* Rocket: white glow */
+  .col.rocket{border-top-color:rgba(255,255,255,.75);box-shadow:0 -1px 18px rgba(255,255,255,.35);
+    background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.09),transparent 70%)}
+  .col.rocket h3{text-shadow:0 0 12px rgba(255,255,255,.8),0 0 30px rgba(255,255,255,.35)}
+  .col.rocket p{color:rgba(242,242,240,.75)}
+  /* Simulation Lab: the app's violet theme */
+  .col.lab{border-top-color:rgba(185,168,255,.7);box-shadow:0 -1px 18px rgba(110,91,255,.45);
+    background:radial-gradient(ellipse at 50% 0%,rgba(110,91,255,.16),transparent 70%)}
+  .col.lab h3{color:#D9CFFF;text-shadow:0 0 12px rgba(185,168,255,.75),0 0 30px rgba(110,91,255,.45)}
+  .col.lab h3 span{color:rgba(185,168,255,.7);letter-spacing:.2em}
+  .col.lab p{color:rgba(217,207,255,.72)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">CADLab</a>
+    <div class="links">
+      <a href="#download">Download</a><a href="#feedback">Feedback</a><a href="#about">About</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO + VIDEO -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="wordmark">CADLab</div>
+    <hr class="rule">
+    <div class="tagline">Tools for the modern engineer</div>
+    <p class="lead">A frontier applied AI lab for engineering, turning machine learning research into software tools that shape themselves around the engineer.</p>
+    <div class="btns">
+      <a class="btn primary" href="#download">Download Prototype V1</a>
+      <a class="btn" href="#feedback">Give feedback</a>
+    </div>
+    <p class="small">macOS · Apple Silicon &nbsp;/&nbsp; Windows 10 &amp; 11 &nbsp;/&nbsp; free beta</p>
+
+    <div class="video">
+      <!-- OPTION A (recommended): your own MP4 in the assets folder. Plays muted on load (browsers require it). -->
+      <video id="intro" autoplay muted loop playsinline preload="metadata" poster="assets/poster.jpg">
+        <source src="assets/cadlab-intro.mp4" type="video/mp4"><!-- TODO: put the video here -->
+      </video>
+      <button class="sound" id="soundBtn" type="button">Sound on</button>
+      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+
+      <!-- OPTION B: YouTube instead. Delete the <video> and <button> above and uncomment this, replacing VIDEO_ID twice.
+      <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID?autoplay=1&mute=1&loop=1&playlist=VIDEO_ID&rel=0&modestbranding=1"
+        title="CADLab intro" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      -->
+    </div>
+    <div class="hud"><span>CADLab / Prototype V1</span><span>Intro film</span></div>
+  </div>
+</header>
+
+<!-- WHAT IT DOES -->
+<section>
+  <div class="wrap">
+    <div class="head">
+      <div class="label">What's in V1</div>
+      <h2>An engineer's design partner, built into CAD</h2>
+    </div>
+    <div class="cols">
+      <div class="col rocket"><h3>Rocket</h3><p>An AI design agent: describe a part in plain words and watch it build in CAD, step by step. Choose Manual assist, Co-pilot or Autopilot to decide how much Rocket does, and switch at any time.</p></div>
+      <div class="col lab"><h3>Simulation Lab <span>(demo)</span></h3><p>Use Rocket to set up and analyse FEA sensitivity studies, finding the optimal design within your design space, accelerating your design process.</p></div>
+      <div class="col"><h3>Void interface</h3><p>A clean, clutter-free workspace that keeps your model the only focus, on the proven FreeCAD engine.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD + INSTALL -->
+<section id="download">
+  <div class="wrap">
+    <div class="head">
+      <div class="label">Download</div>
+      <h2>Get CADLab Prototype V1</h2>
+      <p class="lead">Free to try. Rocket works straight away: each install comes with a free allowance, and you can add your own API key later under Settings › Advanced.</p>
+    </div>
+
+    <div class="grid2">
+      <!-- macOS -->
+      <div class="card dl">
+        <div class="os">
+          <svg viewBox="0 0 24 24"><path d="M16.37 12.6c.02 2.5 2.2 3.33 2.23 3.34-.02.06-.35 1.2-1.15 2.37-.7 1.01-1.42 2.02-2.56 2.04-1.12.02-1.48-.66-2.76-.66s-1.68.64-2.74.68c-1.1.04-1.94-1.1-2.64-2.1-1.44-2.08-2.54-5.87-1.06-8.43.73-1.27 2.04-2.08 3.47-2.1 1.08-.02 2.1.73 2.76.73.66 0 1.9-.9 3.2-.77.55.02 2.08.22 3.07 1.67-.08.05-1.83 1.07-1.82 3.23M14.27 4.92c.58-.71.98-1.7.87-2.68-.84.03-1.86.56-2.46 1.27-.54.62-1.01 1.62-.89 2.58.94.07 1.9-.48 2.48-1.17"/></svg>
+          <h3>macOS</h3>
+        </div>
+        <div class="req">Apple Silicon (M1 or newer) · .dmg · about 850 MB</div>
+        <!-- TODO: check the repo name and file name match your release -->
+        <a class="btn primary" href="https://github.com/hamid2nd/cadlab/releases/latest/download/CADLab-macOS-arm64.dmg" data-goatcounter-click="download-mac" data-goatcounter-title="Download: macOS">
+          <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>Download for Mac</a>
+        <ol>
+          <li>Open the .dmg and drag <b>CADLab</b> into the <b>Applications</b> folder.</li>
+          <li>Open it. This preview isn't signed by Apple yet, so the first time macOS says it can't check CADLab. Click <b>Done</b> (not Move to Bin).</li>
+          <li>Open <b>System Settings › Privacy &amp; Security</b>, scroll down to the message about CADLab, click <b>Open Anyway</b> and confirm with your password or Touch ID. (On older macOS you can instead right-click CADLab in Applications and choose Open.)</li>
+          <li>You only do this once. After that CADLab opens normally.</li>
+        </ol>
+      </div>
+
+      <!-- Windows -->
+      <div class="card dl">
+        <div class="os">
+          <svg viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3v-6zm0 13l7.5 1v-7H3v6zm8.5 1.2L21 21v-8.5h-9.5v7.2zm0-15.4v7.2H21V3l-9.5 1.3z"/></svg>
+          <h3>Windows</h3>
+        </div>
+        <div class="req">Windows 10 or 11, 64-bit · setup .exe</div>
+        <!-- TODO: check the repo name and file name match your release -->
+        <a class="btn primary" href="https://github.com/hamid2nd/cadlab/releases/latest/download/CADLab-Windows-x64-setup.exe" data-goatcounter-click="download-windows" data-goatcounter-title="Download: Windows">
+          <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>Download for Windows</a>
+        <ol>
+          <li>Run <b>CADLab-Windows-x64-setup.exe</b>.</li>
+          <li>The installer isn't signed yet, so Windows SmartScreen may show "Windows protected your PC". Click <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Follow the setup steps. It installs for just you by default; choose "all users" on the first page if you have administrator rights.</li>
+          <li>Start <b>CADLab</b> from the Start menu. The Rocket panel opens on the right, ready to chat.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="note"><b>Already use FreeCAD?</b> CADLab keeps its own settings, so your FreeCAD install isn't affected. To uninstall: on Mac, drag CADLab to the Bin; on Windows, use Settings › Apps.</div>
+  </div>
+</section>
+
+<!-- FEEDBACK -->
+<section id="feedback">
+  <div class="wrap">
+    <div class="head">
+      <div class="label">Feedback</div>
+      <h2>Tell us what you think</h2>
+      <p class="lead">This is an early prototype, and every bit of feedback shapes what we build next: bugs, crashes, missing features, or what you'd pay for.</p>
+    </div>
+
+    <form id="fbForm" action="https://api.web3forms.com/submit" method="POST">
+      <!-- TODO: paste the access key Web3Forms emails you (it's fine for this to be public) -->
+      <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_ACCESS_KEY">
+      <input type="hidden" name="subject" value="New CADLab feedback">
+      <input type="hidden" name="from_name" value="CADLab website">
+      <input type="checkbox" name="botcheck" style="display:none">
+
+      <div class="row">
+        <div><label for="name">NAME</label><input id="name" name="name" required></div>
+        <div><label for="email">EMAIL (SO WE CAN REPLY)</label><input id="email" name="email" type="email" required></div>
+      </div>
+      <div class="row">
+        <div><label for="os">SYSTEM</label>
+          <select id="os" name="system"><option>macOS</option><option>Windows</option><option>Didn't install yet</option></select></div>
+        <div><label for="role">I AM A…</label>
+          <select id="role" name="role"><option>Student</option><option>Engineer in industry</option><option>Formula Student / team</option><option>Researcher</option><option>Other</option></select></div>
+      </div>
+      <div>
+        <label>HOW USEFUL WAS IT? (1–5)</label>
+        <div class="rating">
+          <label><input type="radio" name="rating" value="1"><span>1</span></label>
+          <label><input type="radio" name="rating" value="2"><span>2</span></label>
+          <label><input type="radio" name="rating" value="3"><span>3</span></label>
+          <label><input type="radio" name="rating" value="4"><span>4</span></label>
+          <label><input type="radio" name="rating" value="5"><span>5</span></label>
+        </div>
+      </div>
+      <div><label for="msg">YOUR FEEDBACK</label><textarea id="msg" name="message" required placeholder="What worked, what broke, what you'd want next…"></textarea></div>
+      <button class="btn primary" type="submit">Send feedback</button>
+      <div id="status" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="wrap">
+    <div class="head">
+      <div class="label">The team</div>
+      <h2>Built at the University of Oxford</h2>
+      <p class="lead">1st place, Oxford EnSpire Startup Idea Competition, Michaelmas 2026.</p>
+    </div>
+    <div class="grid2">
+      <div class="card person">
+        <div>
+          <h3>Abdul-Hamid Akintomide</h3>
+          <div class="role">Founder &amp; CEO</div>
+          <!-- TODO: your LinkedIn URL -->
+          <a class="li" href="https://www.linkedin.com/in/YOUR-LINKEDIN" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.84-2.05 3.78-2.05 4.04 0 4.79 2.66 4.79 6.12V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21H9z"/></svg>LinkedIn</a>
+        </div>
+      </div>
+      <div class="card person">
+        <div>
+          <h3>Tony Ogbemudia Iyoha</h3>
+          <div class="role">Co-founder &amp; CTO</div>
+          <!-- TODO: Tony's LinkedIn URL -->
+          <a class="li" href="https://www.linkedin.com/in/TONY-LINKEDIN" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.84-2.05 3.78-2.05 4.04 0 4.79 2.66 4.79 6.12V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21H9z"/></svg>LinkedIn</a>
+        </div>
+      </div>
+    </div>
+    <p class="center-btn">
+      <!-- TODO: CADLab company page URL -->
+      <a class="btn" href="https://www.linkedin.com/company/CADLAB-PAGE" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.84-2.05 3.78-2.05 4.04 0 4.79 2.66 4.79 6.12V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21H9z"/></svg>Follow CADLab on LinkedIn</a>
+    </p>
+  </div>
+</section>
+
+<footer>
+  <hr class="rule">
+  <div class="wrap">
+    <p>CADLab · Prototype V1 (beta) · © 2026</p>
+    <p>Built on <a href="https://www.freecad.org" target="_blank" rel="noopener">FreeCAD</a> (LGPL-2.1-or-later). CADLab is not affiliated with the FreeCAD project. Licence notices are included in each download.</p>
+  </div>
+</footer>
+
+<script>
+  // Sound toggle for the self-hosted video
+  const v = document.getElementById('intro'), sb = document.getElementById('soundBtn');
+  if (v && sb) {
+    sb.onclick = () => { v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play(); }
+      sb.textContent = v.muted ? 'Sound on' : 'Sound off'; };
+  }
+
+  // Feedback form: sends to Web3Forms, which emails it to you, without leaving the page
+  const f = document.getElementById('fbForm'), st = document.getElementById('status');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    st.className = ''; st.textContent = 'Sending…';
+    try {
+      const r = await fetch(f.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(f) });
+      const j = await r.json();
+      if (j.success) { st.className = 'ok'; st.textContent = 'Thanks! Your feedback has been sent.'; f.reset(); }
+      else throw new Error(j.message);
+    } catch (err) {
+      st.className = 'err'; st.textContent = 'Something went wrong. Please try again, or email us directly.';
+    }
+  });
+</script>
+<!-- Visitor and download-click counts (GoatCounter, free, no cookies). TODO: replace YOUR-CODE with your GoatCounter site code -->
+<script data-goatcounter="https://YOUR-CODE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
